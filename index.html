@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FS22 AgroPlanner - Super Suite</title>
+    <meta name="description" content="Central estratégica completa para Farming Simulator 22. Silos, fábricas, animais, campos, BGA, logística e metas.">
+    <meta name="theme-color" content="#070d0a">
+    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚜</text></svg>">
+</head>
+<body>
+
+<!-- OVERLAY E SIDEBAR FLUTUANTE -->
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<aside class="sidebar" id="app-sidebar">
+    <div class="sidebar-header">
+        <div style="display:flex;align-items:center;gap:10px">
+            <div class="logo-icon" style="width:34px;height:34px;font-size:1.2rem">🚜</div>
+            <h2 style="font-size:1.1rem;margin:0">Menu</h2>
+        </div>
+        <button id="close-menu-btn" class="close-btn">✖</button>
+    </div>
+    <nav class="sidebar-nav">
+        <button class="tab-btn active" data-tab="dashboard">🏠 Dashboard Inicial</button>
+        <button class="tab-btn" data-tab="strategy">🎯 Estratégia de Plantio</button>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.05);margin:0.5rem 0">
+        <button class="tab-btn" data-tab="stocks">📦 Silo</button>
+        <button class="tab-btn" data-tab="operations">🚜 Operações</button>
+        <button class="tab-btn" data-tab="industry">🏭 Indústria</button>
+        <button class="tab-btn" data-tab="trade">🚛 Comércio</button>
+        <button class="tab-btn" data-tab="finances">📊 Finanças</button>
+        <button class="tab-btn" data-tab="calendar">📅 Calendário</button>
+        <button class="tab-btn" data-tab="system">⚙️ Sistema</button>
+    </nav>
+</aside>
+
+<div class="app-container">
+    <header>
+        <div class="brand-section">
+            <button id="menu-toggle-btn" class="menu-btn">☰</button>
+            <div class="logo-icon hidden-mobile">🚜</div>
+            <div class="brand-titles">
+                <h1>FS22 AgroPlanner</h1>
+                <p>Super Suite Estratégica</p>
+            </div>
+        </div>
+        <div class="header-controls">
+            <span id="save-status" class="save-status">Carregando...</span>
+            <div class="control-row">
+                <label>Dificuldade:</label>
+                <select id="difficulty-select">
+                    <option value="easy">Fácil</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="hard">Difícil</option>
+                </select>
+            </div>
+            <div class="control-row">
+                <label>PF Score: <strong id="score-display">50</strong> <span id="env-bonus-pct-label" class="muted-text"></span></label>
+                <input type="range" id="env-score-slider" min="0" max="100" value="50" step="1">
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 0. DASHBOARD PRINCIPAL -->
+        <section id="dashboard-view" class="tab-view">
+            <section class="dashboard-grid">
+                <div class="stat-card gold"><span class="stat-emoji">💰</span><div><span class="stat-label">Valor no Silo</span><span class="stat-value" id="total-revenue">R$ 0</span></div></div>
+                <div class="stat-card green"><span class="stat-emoji">🌾</span><div><span class="stat-label">Volume Total</span><span class="stat-value" id="total-litres">0 L</span></div></div>
+                <div class="stat-card blue"><span class="stat-emoji">📈</span><div><span class="stat-label">Bônus PF</span><span class="stat-value" id="env-bonus-value">0.0%</span></div></div>
+                <div class="stat-card gold"><span class="stat-emoji">⚡</span><div><span class="stat-label">BGA (R$/mês)</span><span class="stat-value" id="bga-monthly-revenue">R$ 0</span></div></div>
+            </section>
+
+            <div class="panel" style="margin-top:1.5rem">
+                <div class="panel-header">
+                    <h2 class="neon-text">💡 O Que Fazer Agora? (Próxima Meta)</h2>
+                    <button class="btn-secondary" data-jump-tab="strategy" style="padding:0.4rem 0.8rem;font-size:0.8rem">Ver todas as Ordens</button>
+                </div>
+                <p class="muted-text" style="margin-bottom:1rem">A inteligência do AgroPlanner analisou sua fazenda e sugere esta operação prioritária:</p>
+                <div id="next-goal-card" class="next-goal-card">
+                    <!-- Gerado pelo JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 0.5 ESTRATÉGIA E ORDENS DE PLANTIO -->
+        <section id="strategy-view" class="tab-view hidden">
+            <div class="two-col-layout">
+                <div class="panel">
+                    <h2>🎯 Ordens de Plantio Pendentes</h2>
+                    <p class="muted-text">Organize suas próximas safras baseadas nos objetivos da fazenda.</p>
+                    <div class="form-grid" style="margin-bottom:1rem;margin-top:1rem">
+                        <div class="field full-width">
+                            <label>Cultura Foco</label>
+                            <select id="strategy-crop-select"></select>
+                        </div>
+                        <div class="field full-width">
+                            <label>Descrição (Ex: Campo 12 para alimentar as Vacas)</label>
+                            <input type="text" id="strategy-desc" placeholder="Objetivo do plantio...">
+                        </div>
+                    </div>
+                    <button id="add-strategy-btn" class="btn-primary">➕ Adicionar Ordem</button>
+                    <div id="strategy-list" class="wishlist-items-list" style="margin-top:1.5rem"></div>
+                </div>
+                <div class="panel">
+                    <h2>🧭 Painel de Inteligência</h2>
+                    <p class="muted-text">Análise constante dos estoques para gerar as melhores sugestões.</p>
+                    <div id="strategy-insights" style="margin-top:1rem;display:flex;flex-direction:column;gap:1rem">
+                        <!-- Gerado pelo JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. SILO -->
+        <section id="stocks-view" class="tab-view two-col-layout hidden">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>📦 Inventário do Silo</h2>
+                    <div style="display:flex;gap:0.5rem">
+                        <input type="text" id="search-input" class="search-input" placeholder="🔍 Buscar cultura...">
+                        <button id="clear-storage-btn" class="btn-danger-sm">Zerar</button>
+                    </div>
+                </div>
+                <div class="crops-grid" id="crops-grid"></div>
+            </div>
+            <div class="panel">
+                <h2>📊 Distribuição de Riqueza</h2>
+                <div id="chart-bars-list" class="chart-bars-list"></div>
+            </div>
+        </section>
+
+        <!-- 2. OPERAÇÕES (Campos e Animais) -->
+        <section id="operations-view" class="tab-view hidden">
+            <div class="two-col-layout" style="margin-bottom:1.5rem">
+                <div class="panel">
+                    <h2>🚜 Planejador de Campos</h2>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label>Cultura</label>
+                            <select id="field-crop-select"></select>
+                        </div>
+                        <div class="field">
+                            <label>Tamanho</label>
+                            <div class="input-wrap"><input type="number" id="field-hectares" min="0" step="0.1"><span class="unit">ha</span></div>
+                        </div>
+                    </div>
+                    <div class="result-list" style="margin-top:1rem;">
+                        <div class="result-row"><span>Rendimento Base:</span><span id="field-base-yield">—</span></div>
+                        <div class="result-row red-text"><span>Custo Total:</span><span id="field-total-expenses">R$ 0</span></div>
+                    </div>
+                    <button id="add-harvest-btn" class="btn-primary" style="margin-top:1.25rem;">🚜 Colher p/ Silo</button>
+                </div>
+                <div class="panel">
+                    <h2 class="gold-text">📊 Resultado da Safra</h2>
+                    <div class="result-list">
+                        <div class="result-row"><span>Colheita Estimada (PF):</span><span id="field-yield-total" class="neon-text">0 L</span></div>
+                    </div>
+                    <div id="field-profit-comparison-card" class="verdict-card" style="margin-top:1.25rem;"></div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>🐄 Gestão de Animais</h2>
+                    <div class="inline-controls">
+                        <div class="field-inline">
+                            <select id="animal-select">
+                                <option value="cows">🐄 Vacas Leiteiras</option>
+                                <option value="sheep">🐑 Ovelhas</option>
+                                <option value="chickens">🐔 Galinhas</option>
+                                <option value="pigs">🐖 Porcos</option>
+                            </select>
+                        </div>
+                        <div class="field-inline">
+                            <input type="number" id="animal-qty" min="0" placeholder="Qtd">
+                        </div>
+                    </div>
+                </div>
+                <div class="animals-grid" id="animals-cards-container"></div>
+            </div>
+        </section>
+
+        <!-- 3. INDÚSTRIA (Fábricas e BGA) -->
+        <section id="industry-view" class="tab-view hidden">
+            <div class="two-col-layout" style="margin-bottom:1.5rem">
+                <div class="panel">
+                    <h2>🏭 Fábricas</h2>
+                    <div class="form-grid">
+                        <div class="field full-width">
+                            <label>Cadeia</label>
+                            <select id="factory-select"></select>
+                        </div>
+                        <div class="field">
+                            <label>Volume</label>
+                            <div class="input-wrap"><input type="number" id="factory-volume" min="0"><span class="unit">L</span></div>
+                        </div>
+                        <div class="field">
+                            <label>No Silo</label>
+                            <div class="info-box" id="factory-available-stock">0 L</div>
+                        </div>
+                    </div>
+                    <div class="flow-box" style="margin-top:1rem">
+                        <span id="flow-input">Matéria Prima</span> <span class="flow-arrow">➡️</span> <span id="flow-output" class="gold-text">Produto</span>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h2 class="gold-text">⚖️ Comparativo</h2>
+                    <div class="result-list">
+                        <div class="result-row"><span>Venda Direta:</span><span id="factory-raw-revenue">R$ 0</span></div>
+                        <div class="result-row"><span>Processado:</span><span id="factory-processed-revenue" class="neon-text">R$ 0</span></div>
+                    </div>
+                    <div id="factory-profit-comparison-card" class="verdict-card" style="margin-top:1rem"></div>
+                </div>
+            </div>
+            <div class="two-col-layout">
+                <div class="panel">
+                    <h2>⚡ Usina BGA</h2>
+                    <div class="form-grid">
+                        <div class="field"><label>Silagem</label><div class="input-wrap"><input type="number" id="bga-silage" min="0"><span class="unit">L</span></div></div>
+                        <div class="field"><label>Esterco</label><div class="input-wrap"><input type="number" id="bga-manure" min="0"><span class="unit">L</span></div></div>
+                        <div class="field"><label>Chorume</label><div class="input-wrap"><input type="number" id="bga-slurry" min="0"><span class="unit">L</span></div></div>
+                        <div class="field"><label>R$/kWh</label><div class="input-wrap"><input type="number" id="bga-price" step="0.01"><span class="unit">R$</span></div></div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h2 class="neon-text">⚡ Resultado BGA</h2>
+                    <div class="result-list">
+                        <div class="result-row"><span>Energia/mês:</span><span id="bga-energy">0 kWh</span></div>
+                        <div class="result-row"><span>Receita/mês:</span><span id="bga-monthly" class="gold-text">R$ 0</span></div>
+                        <div class="result-row highlight"><span>Digestato/mês:</span><span id="bga-digestate" class="neon-text">0 L</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. COMÉRCIO (Venda, Contratos e Logística) -->
+        <section id="trade-view" class="tab-view hidden">
+            <div class="two-col-layout" style="margin-bottom:1.5rem">
+                <div class="panel">
+                    <h2>💰 Vender do Silo</h2>
+                    <div class="form-grid">
+                        <div class="field full-width"><select id="sale-crop-select"></select></div>
+                        <div class="field"><label>Qtd</label><div class="input-wrap"><input type="number" id="sale-qty"><span class="unit">L</span></div></div>
+                        <div class="field"><label>Preço</label><div class="input-wrap"><input type="number" id="sale-price"><span class="unit">R$</span></div></div>
+                        <div class="field"><label>Mês</label><select id="sale-month"></select></div>
+                        <div class="field"><label>Destino</label><input type="text" id="sale-place"></div>
+                    </div>
+                    <button id="confirm-sale-btn" class="btn-primary" style="margin-top:1rem;">Confirmar Venda</button>
+                </div>
+                <div class="panel">
+                    <h2 class="gold-text">Resumo da Venda</h2>
+                    <div class="result-list">
+                        <div class="result-row"><span>Estoque atual:</span><span id="sale-available-stock">0 L</span></div>
+                        <div class="result-row"><span>Total:</span><span id="sale-total-value" class="gold-text">R$ 0</span></div>
+                        <div class="result-row"><span>Restante:</span><span id="sale-remaining-stock">0 L</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="two-col-layout">
+                <div class="panel">
+                    <h2>📜 Contratos (Sobras)</h2>
+                    <div class="form-grid">
+                        <div class="field full-width"><select id="contract-crop"></select></div>
+                        <div class="field"><label>Rendimento</label><div class="input-wrap"><input type="number" id="contract-yield"><span class="unit">L</span></div></div>
+                        <div class="field"><label>Sobra</label><div class="input-wrap"><input type="number" id="contract-surplus"><span class="unit">%</span></div></div>
+                    </div>
+                    <button id="add-surplus-btn" class="btn-primary" style="margin-top:1rem;">📥 Adicionar Sobra</button>
+                    <div class="result-list" style="margin-top:1rem">
+                        <div class="result-row"><span>Sobra Esperada:</span><span id="contract-surplus-litres" class="neon-text">0 L</span></div>
+                        <div class="result-row"><span>Lucro Extra:</span><span id="contract-surplus-value" class="gold-text">R$ 0</span></div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h2>🚛 Logística</h2>
+                    <div class="form-grid">
+                        <div class="field full-width"><select id="logistics-crop"></select></div>
+                        <div class="field"><label>Capacidade</label><div class="input-wrap"><input type="number" id="logistics-capacity"><span class="unit">L</span></div></div>
+                        <div class="field"><label>Distância</label><div class="input-wrap"><input type="number" id="logistics-distance" step="0.1"><span class="unit">km</span></div></div>
+                    </div>
+                    <div class="result-list" style="margin-top:1rem">
+                        <div class="result-row"><span>Viagens:</span><span id="logistics-trips" class="neon-text">0</span></div>
+                        <div class="result-row"><span>Total:</span><span id="logistics-total-km">0 km</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. FINANÇAS -->
+        <section id="finances-view" class="tab-view hidden">
+            <div class="two-col-layout" style="margin-bottom:1.5rem">
+                <div class="panel">
+                    <h2>🏦 Custos Fixos</h2>
+                    <div class="form-grid">
+                        <div class="field"><label>Empréstimo</label><div class="input-wrap"><input type="number" id="costs-loan"><span class="unit">R$</span></div></div>
+                        <div class="field"><label>Juros a.a.</label><div class="input-wrap"><input type="number" id="costs-interest" step="0.1"><span class="unit">%</span></div></div>
+                        <div class="field full-width"><label>Manutenção/dia</label><div class="input-wrap"><input type="number" id="costs-maintenance"><span class="unit">R$</span></div></div>
+                    </div>
+                    <div class="result-list" style="margin-top:1rem">
+                        <div class="result-row red-text"><span>Custo Anual:</span><span id="costs-annual-total">R$ 0</span></div>
+                        <div class="result-row highlight"><span>Lucro Líquido:</span><span id="costs-net-profit" class="neon-text">R$ 0</span></div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h2>🎯 Loja & Metas (Desbloqueios)</h2>
+                    <p class="muted-text" style="font-size:0.85rem">Adquira instalações e equipamentos para destravar dicas avançadas no Dashboard.</p>
+                    <div class="form-grid" style="margin-bottom:1rem;margin-top:1rem">
+                        <div class="field full-width">
+                            <label>Categoria</label>
+                            <select id="wish-category">
+                                <option value="factory">🏭 Fábrica / Indústria</option>
+                                <option value="animal">🐄 Instalação Animal</option>
+                                <option value="implement">🚜 Tratores & Implementos</option>
+                                <option value="custom">✏️ Outros (Personalizado)</option>
+                            </select>
+                        </div>
+                        <div class="field full-width" id="wish-item-container">
+                            <label>Item</label>
+                            <select id="wish-item-select"></select>
+                        </div>
+                        <div class="field full-width hidden" id="wish-custom-name-container">
+                            <label>Nome</label>
+                            <input type="text" id="wish-name" placeholder="Nome do item...">
+                        </div>
+                        <div class="field full-width">
+                            <label>Valor</label>
+                            <div class="input-wrap"><input type="number" id="wish-cost" placeholder="Custo (R$)"><span class="unit">R$</span></div>
+                        </div>
+                    </div>
+                    <button id="add-wish-btn" class="btn-primary">➕ Adicionar Meta</button>
+                    <div class="wishlist-progress-section" style="margin-top:1.5rem">
+                        <div class="progress-meta"><span class="gold-text">Progresso:</span><span id="wishlist-wealth-ratio">0%</span></div>
+                        <div class="progress-outer"><div class="progress-inner" id="wishlist-progress-inner"></div></div>
+                    </div>
+                    <div id="wishlist-items-list" class="wishlist-items-list"></div>
+                    <div style="margin-top:1.5rem;border-top:1px solid rgba(255,255,255,0.05);padding-top:1rem">
+                        <h3 style="font-size:0.9rem;color:var(--gold-bright);margin-bottom:0.5rem">🔑 Bens & Implementos Adquiridos</h3>
+                        <div id="owned-implements-list" class="wishlist-items-list" style="opacity:0.8"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel full-panel">
+                <h2>📊 Lucratividade por Hectare</h2>
+                <div id="profitability-chart" class="profitability-chart"></div>
+            </div>
+        </section>
+
+        <!-- 6. CALENDÁRIO -->
+        <section id="calendar-view" class="tab-view hidden">
+            <div class="panel full-panel" style="margin-bottom:1.5rem">
+                <h2>🗓️ Sazonalidade e Picos de Preço</h2>
+                <div id="seasonality-view-content"></div>
+            </div>
+            <div class="panel full-panel">
+                <h2>📅 Cronograma de Operações</h2>
+                <div id="schedule-content"></div>
+            </div>
+        </section>
+
+        <!-- 7. SISTEMA -->
+        <section id="system-view" class="tab-view two-col-layout hidden">
+            <div class="panel">
+                <h2>Histórico</h2>
+                <div id="history-summary" class="history-summary" style="margin-bottom:1rem"></div>
+                <button id="clear-history-btn" class="btn-danger-sm" style="margin-bottom:1rem">Limpar</button>
+                <div id="history-list" class="history-list"></div>
+            </div>
+            <div class="panel">
+                <h2>Sistema e Backup</h2>
+                <div id="network-links" class="network-links" style="margin-bottom:1rem"></div>
+                <button id="copy-link-btn" class="btn-primary" style="margin-bottom:1rem">Copiar Link</button>
+                <div class="backup-actions">
+                    <button id="export-data-btn" class="btn-primary">Exportar</button>
+                    <label class="file-import-btn">Importar<input type="file" id="import-data-input" accept=".json"></label>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+<script src="app.js?v=4"></script>
+</body>
+</html>
